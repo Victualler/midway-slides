@@ -1,0 +1,163 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Midway Slides</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100dvh; overflow: hidden;
+    background: #111; color: #eee; font: 16px sans-serif;
+  }
+  #stage {
+    position: fixed; inset: 0 0 58px 0;
+    display: flex; align-items: center; justify-content: center;
+    padding: 10px 16px 6px;
+  }
+  #img {
+    max-width: 100%; max-height: 100%;
+    object-fit: contain; display: block; user-select: none;
+    border: 1px solid transparent;
+  }
+  #img.missing {
+    border-color: #6b2b2b;
+    background: #1d1212;
+    min-width: 320px;
+    min-height: 180px;
+  }
+  #bar {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    width: min(520px, calc(100% - 32px));
+    display: flex; gap: 8px; align-items: center;
+  }
+  select {
+    flex: 1; min-width: 0; padding: 8px 10px; font-size: 16px;
+    background: #1b1b1b; color: #eee; border: 1px solid #444; border-radius: 4px;
+  }
+</style>
+
+<div id="stage">
+  <img id="img" alt="" />
+</div>
+
+<div id="bar">
+  <select id="hero" aria-label="Hero"></select>
+  <select id="slideType" aria-label="Slide"></select>
+</div>
+
+<script>
+const HEROES = [
+  "ArcWarden","Axe","BexBogg","CrystalMaiden","DarkSeer","Dawnbreaker",
+  "Dazzle","Gyrocopter","Hoodwink","Invoker","KeeperOfTheLight","Kez",
+  "Kunkka","Largo","LegionCommander","Lina","Marci","Mars","Mirana",
+  "Muerta","Oracle","Timbersaw","Snapfire","Sniper","SpiritBreaker",
+  "Techies","TrollWarlord","Ursa","Venomancer","VoidSpirit","WindRanger"
+];
+const TYPES = [
+  { key: "StatsPercentages", label: "Stats / Percentages" },
+  { key: "ShopNPCs", label: "Shop / NPCs" },
+  { key: "SouvenirsAugments", label: "Souvenirs / Augments" }
+];
+
+const STORAGE_KEY = "midway_slides_selection_v1";
+const heroSel = document.getElementById("hero");
+const typeSel = document.getElementById("slideType");
+const img = document.getElementById("img");
+const preloadCache = new Map();
+
+heroSel.innerHTML = HEROES.map(h => `<option value="${h}">${h}</option>`).join("");
+typeSel.innerHTML = TYPES.map(t => `<option value="${t.key}">${t.label}</option>`).join("");
+
+function slidePath(hero, typeKey) {
+  return `slides/${hero}_${typeKey}.jpg`;
+}
+
+function preload(src) {
+  if (preloadCache.has(src)) return;
+  const pre = new Image();
+  pre.decoding = "async";
+  pre.src = src;
+  preloadCache.set(src, pre);
+  if (preloadCache.size > 24) {
+    const oldest = preloadCache.keys().next().value;
+    preloadCache.delete(oldest);
+  }
+}
+
+function preloadNeighbors() {
+  const hIdx = heroSel.selectedIndex;
+  const tIdx = typeSel.selectedIndex;
+  const hero = HEROES[hIdx];
+  const typeKey = TYPES[tIdx].key;
+
+  const prevType = TYPES[(tIdx - 1 + TYPES.length) % TYPES.length].key;
+  const nextType = TYPES[(tIdx + 1) % TYPES.length].key;
+  const prevHero = HEROES[(hIdx - 1 + HEROES.length) % HEROES.length];
+  const nextHero = HEROES[(hIdx + 1) % HEROES.length];
+
+  preload(slidePath(hero, prevType));
+  preload(slidePath(hero, nextType));
+  preload(slidePath(prevHero, typeKey));
+  preload(slidePath(nextHero, typeKey));
+}
+
+function saveSelection() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      hero: heroSel.value,
+      type: typeSel.value
+    }));
+  } catch {}
+}
+
+function restoreSelection() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    if (!saved) return;
+    if (HEROES.includes(saved.hero)) heroSel.value = saved.hero;
+    if (TYPES.some(t => t.key === saved.type)) typeSel.value = saved.type;
+  } catch {}
+}
+
+function show() {
+  const src = slidePath(heroSel.value, typeSel.value);
+  img.classList.remove("missing");
+  img.removeAttribute("title");
+  img.alt = `${heroSel.value} ${typeSel.value}`;
+  img.src = src;
+  saveSelection();
+  preloadNeighbors();
+}
+
+function stepSelect(sel, len, delta) {
+  sel.selectedIndex = (sel.selectedIndex + delta + len) % len;
+  show();
+}
+
+img.addEventListener("error", () => {
+  img.classList.add("missing");
+  img.title = `Missing image: ${img.getAttribute("src")}`;
+  img.alt = `Missing image: ${img.getAttribute("src")}`;
+});
+
+document.addEventListener("keydown", e => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === "ArrowLeft") {
+    e.preventDefault();
+    stepSelect(typeSel, TYPES.length, -1);
+  } else if (e.key === "ArrowRight") {
+    e.preventDefault();
+    stepSelect(typeSel, TYPES.length, 1);
+  } else if (e.key === "ArrowUp") {
+    e.preventDefault();
+    stepSelect(heroSel, HEROES.length, -1);
+  } else if (e.key === "ArrowDown") {
+    e.preventDefault();
+    stepSelect(heroSel, HEROES.length, 1);
+  }
+});
+
+heroSel.addEventListener("change", show);
+typeSel.addEventListener("change", show);
+
+restoreSelection();
+show();
+</script>
