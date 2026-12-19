@@ -7,7 +7,8 @@ Midway of Madness slides by thewondercow, all in one place.
 - **Left / Right Arrow:** Cycle slide categories for the current hero.
 - **Up / Down Arrow:** Cycle heroes while keeping the active category.
 
-## Structure
-- `index.html` — Single-file zero-scroll viewer (`localStorage` persistence + neighbor preloading).
-- `slides/` — 93 images (`HeroName_SlideType.jpg`).
-- `LICENSE` — MIT license for the viewer code (does not cover third-party slide imagery).
+## Attribution & Links
+- **Creator:** [thewondercow on YouTube](https://www.youtube.com/@thewondercow)
+- **Source Video:** [Midway of Madness cheat sheet video](https://www.youtube.com/watch?v=VjzXnWd2TuE)
+- **Antiques Reference:** [mom.thewondercow.workers.dev/antiques](https://mom.thewondercow.workers.dev/antiques/)
+- **Souvenirs Reference:** [mom.thewondercow.workers.dev/souvenirs](https://mom.thewondercow.workers.dev/souvenirs/)
